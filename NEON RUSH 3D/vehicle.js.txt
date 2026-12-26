@@ -1,0 +1,228 @@
+import * as THREE from 'three';
+
+const BODY_PROFILE = [
+  [-2.30, 0.32], [-2.28, 0.52], [-2.05, 0.64], [-1.45, 0.70],
+  [-1.10, 1.02], [-0.35, 1.10], [0.35, 1.06], [0.80, 0.74],
+  [1.55, 0.66], [2.05, 0.54], [2.30, 0.40], [2.25, 0.24],
+  [1.60, 0.18], [-1.60, 0.18],
+];
+
+const WHEEL_RADIUS = 0.36;
+
+export function createCar(opts = {}) {
+  const color = opts.color ?? 0x00ff9d;
+  const rimColor = opts.rimColor ?? 0x9fb4c8;
+  const lightColor = opts.lightColor ?? 0x9fe8ff;
+
+  const group = new THREE.Group();
+  const bodyGroup = new THREE.Group();
+  group.add(bodyGroup);
+
+  /* ---------- Body ---------- */
+  const shape = new THREE.Shape();
+  shape.moveTo(BODY_PROFILE[0][0], BODY_PROFILE[0][1]);
+  for (let i = 1; i < BODY_PROFILE.length; i++) {
+    shape.lineTo(BODY_PROFILE[i][0], BODY_PROFILE[i][1]);
+  }
+  shape.closePath();
+
+  const bodyGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 1.8,
+    bevelEnabled: true,
+    bevelSize: 0.06,
+    bevelThickness: 0.06,
+    bevelSegments: 2,
+    curveSegments: 4,
+  });
+  bodyGeo.translate(0, 0, -0.9);
+  bodyGeo.rotateY(-Math.PI / 2);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color,
+    metalness: 0.75,
+    roughness: 0.28,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.16,
+    envMapIntensity: 1.25,
+  });
+  const body = new THREE.Mesh(bodyGeo, paintMat);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  bodyGroup.add(body);
+
+  /* ---------- Glass ---------- */
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x0a1018,
+    metalness: 0.2,
+    roughness: 0.06,
+    clearcoat: 1.0,
+    transparent: true,
+    opacity: 0.86,
+    envMapIntensity: 1.6,
+  });
+
+  const sideGlassGeo = new THREE.BoxGeometry(0.03, 0.22, 1.2);
+  for (const sx of [-1, 1]) {
+    const g = new THREE.Mesh(sideGlassGeo, glassMat);
+    g.position.set(sx * 0.905, 0.88, -0.35);
+    bodyGroup.add(g);
+  }
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.03, 0.55), glassMat);
+  windshield.position.set(0, 0.90, 0.575);
+  windshield.rotation.x = 0.61;
+  bodyGroup.add(windshield);
+
+  const rearWindow = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.03, 0.46), glassMat);
+  rearWindow.position.set(0, 0.86, -1.275);
+  rearWindow.rotation.x = -0.74;
+  bodyGroup.add(rearWindow);
+
+  /* ---------- Wheels ---------- */
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.92, metalness: 0.05 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: rimColor, metalness: 1.0, roughness: 0.25, envMapIntensity: 1.5 });
+  const tireGeo = new THREE.CylinderGeometry(WHEEL_RADIUS, WHEEL_RADIUS, 0.26, 20);
+  const rimGeo = new THREE.CylinderGeometry(0.23, 0.23, 0.28, 16);
+  const spokeGeo = new THREE.BoxGeometry(0.30, 0.045, 0.42);
+
+  const wheels = [];
+  const wheelPositions = [
+    [0.88, WHEEL_RADIUS, 1.45, true],
+    [-0.88, WHEEL_RADIUS, 1.45, true],
+    [0.88, WHEEL_RADIUS, -1.45, false],
+    [-0.88, WHEEL_RADIUS, -1.45, false],
+  ];
+  for (const [x, y, z, steerable] of wheelPositions) {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, y, z);
+    const spin = new THREE.Group();
+    pivot.add(spin);
+
+    const tire = new THREE.Mesh(tireGeo, tireMat);
+    tire.rotation.z = Math.PI / 2;
+    tire.castShadow = true;
+    spin.add(tire);
+
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.rotation.z = Math.PI / 2;
+    spin.add(rim);
+
+    for (let s = 0; s < 5; s++) {
+      const spoke = new THREE.Mesh(spokeGeo, rimMat);
+      spoke.rotation.x = (s / 5) * Math.PI * 2;
+      spin.add(spoke);
+    }
+
+    group.add(pivot);
+    wheels.push({ pivot, spin, steerable });
+  }
+
+  /* ---------- Lights ---------- */
+  const headMat = new THREE.MeshStandardMaterial({
+    color: lightColor, emissive: lightColor, emissiveIntensity: 2.6, toneMapped: false,
+  });
+  const headGeo = new THREE.BoxGeometry(0.44, 0.09, 0.06);
+  for (const sx of [-1, 1]) {
+    const h = new THREE.Mesh(headGeo, headMat);
+    h.position.set(sx * 0.55, 0.46, 2.24);
+    bodyGroup.add(h);
+  }
+
+  const tailMat = new THREE.MeshStandardMaterial({
+    color: 0xff1a3c, emissive: 0xff1a3c, emissiveIntensity: 2.2, toneMapped: false,
+  });
+  const tailGeo = new THREE.BoxGeometry(0.5, 0.08, 0.05);
+  for (const sx of [-1, 1]) {
+    const t = new THREE.Mesh(tailGeo, tailMat);
+    t.position.set(sx * 0.5, 0.6, -2.30);
+    bodyGroup.add(t);
+  }
+
+  const brakeMat = new THREE.MeshStandardMaterial({
+    color: 0xff1a3c, emissive: 0xff1a3c, emissiveIntensity: 0.6, toneMapped: false,
+  });
+  const brakeBar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.04), brakeMat);
+  brakeBar.position.set(0, 0.68, -2.31);
+  bodyGroup.add(brakeBar);
+
+  /* ---------- Spoiler ---------- */
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.5, metalness: 0.6 });
+  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.32), trimMat);
+  spoiler.position.set(0, 0.86, -2.05);
+  bodyGroup.add(spoiler);
+  for (const sx of [-0.7, 0.7]) {
+    const sup = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.06), trimMat);
+    sup.position.set(sx, 0.76, -2.05);
+    bodyGroup.add(sup);
+  }
+
+  /* ---------- Mirrors ---------- */
+  for (const sx of [-1, 1]) {
+    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.07, 0.2), paintMat);
+    mirror.position.set(sx * 0.98, 0.78, 0.55);
+    bodyGroup.add(mirror);
+  }
+
+  /* ---------- Exhaust ---------- */
+  const exhaustMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1e, metalness: 0.9, roughness: 0.3 });
+  for (const sx of [-0.35, 0.35]) {
+    const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 10), exhaustMat);
+    ex.rotation.x = Math.PI / 2;
+    ex.position.set(sx, 0.26, -2.35);
+    bodyGroup.add(ex);
+  }
+
+  /* ---------- Nitro flames ---------- */
+  const flameMat = new THREE.MeshBasicMaterial({
+    color: 0x66f0ff, transparent: true, opacity: 0.9,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+  });
+  const flames = [];
+  for (const sx of [-0.35, 0.35]) {
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.9, 8), flameMat);
+    flame.rotation.x = -Math.PI / 2;
+    flame.position.set(sx, 0.26, -2.8);
+    flame.visible = false;
+    bodyGroup.add(flame);
+    flames.push(flame);
+  }
+
+  return {
+    group,
+    bodyGroup,
+    wheels,
+    brakeMat,
+    flames,
+    materials: { paintMat, rimMat, headMat },
+  };
+}
+
+export function updateCarVisual(carObj, dt, state) {
+  const roll = (state.speed * dt) / WHEEL_RADIUS;
+  for (const w of carObj.wheels) {
+    w.spin.rotation.x += roll;
+    if (w.steerable) w.pivot.rotation.y = state.steer * 0.48;
+  }
+  carObj.brakeMat.emissiveIntensity = state.braking ? 3.6 : 0.6;
+  for (const f of carObj.flames) {
+    f.visible = state.boosting;
+    if (state.boosting) {
+      const s = 0.75 + Math.random() * 0.55;
+      f.scale.set(1, 1, s);
+    }
+  }
+}
+
+export function disposeCar(carObj) {
+  carObj.group.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        for (const k in m) {
+          if (m[k] && m[k].isTexture) m[k].dispose();
+        }
+        m.dispose();
+      }
+    }
+  });
+}

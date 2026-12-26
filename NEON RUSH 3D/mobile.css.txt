@@ -1,0 +1,73 @@
+#mobile-controls {
+  position: absolute; inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  touch-action: none;
+}
+#mobile-controls.visible { display: block; }
+
+.touch-cluster {
+  position: absolute;
+  display: flex; gap: 12px;
+  pointer-events: auto;
+  touch-action: none;
+}
+.touch-cluster.left { left: 18px; bottom: 26px; }
+.touch-cluster.right { right: 18px; bottom: 26px; }
+.touch-cluster.center {
+  left: 50%; bottom: 26px; transform: translateX(-50%);
+  flex-direction: row;
+}
+
+.touch-btn {
+  width: 74px; height: 74px;
+  border-radius: 50%;
+  background: rgba(6, 12, 20, 0.62);
+  border: 1.5px solid rgba(0, 229, 255, 0.4);
+  color: var(--text);
+  font-size: 18px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition: background 0.08s, border-color 0.08s, transform 0.08s;
+}
+.touch-btn.wide { width: 92px; font-size: 12px; letter-spacing: 0.1em; }
+.touch-btn.small { width: 58px; height: 58px; font-size: 10px; letter-spacing: 0.06em; }
+.touch-btn.active {
+  background: rgba(0, 255, 157, 0.22);
+  border-color: var(--neon);
+  transform: scale(0.94);
+}
+
+@media (max-width: 900px) {
+  .hud-top { top: 8px; gap: 4px; }
+  .hud-block { min-width: 58px; padding: 6px 8px; }
+  .hud-block b { font-size: 13px; }
+  .hud-block span { font-size: 8px; letter-spacing: 0.14em; }
+
+  .minimap-wrap { width: 110px; height: 110px; right: 10px; top: 10px; }
+
+  .hud-bottom { left: 12px; bottom: 118px; gap: 12px; }
+  .speed-value { font-size: 40px; }
+  .nitro { width: 120px; }
+
+  .menu-panel { width: 84vw; margin-left: 8vw; }
+  .menu-side { display: none; }
+}
+
+@media (max-width: 600px) {
+  .touch-btn { width: 64px; height: 64px; font-size: 16px; }
+  .touch-btn.wide { width: 78px; }
+  .touch-btn.small { width: 50px; height: 50px; }
+  .speed-value { font-size: 34px; }
+  .hud-bottom { bottom: 104px; }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .touch-cluster { bottom: 10px; }
+  .touch-btn { width: 58px; height: 58px; }
+  .touch-btn.wide { width: 70px; }
+  .hud-bottom { bottom: 84px; }
+  .speed-value { font-size: 34px; }
+}
